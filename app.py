@@ -1,4 +1,3 @@
-
 import importlib
 
 import streamlit as st
@@ -32,7 +31,7 @@ PAGES = {
     "Страница 2": "page_2",
     "Страница 3": "page_3",
     "Страница 4": "page_4",
-    "Страница 5": "page_5",
+    "ESG": "esg",
 }
 
 NAVIGATION = {
@@ -42,7 +41,7 @@ NAVIGATION = {
     "Страница 2": "thumb_up",
     "Страница 3": "thumb_up",
     "Страница 4": "thumb_up",
-    "Страница 5": "thumb_up"
+    "ESG": "eco",
 }
 
 COLORS = {
