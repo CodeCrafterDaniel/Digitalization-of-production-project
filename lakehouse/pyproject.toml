@@ -1,0 +1,13 @@
+[project]
+name = "track-a-lakehouse"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "boto3>=1.38,<2",
+    "pyiceberg[pyarrow]>=0.10,<0.13",
+    "requests>=2.32,<3",
+    "trino>=0.337,<1",
+]
+
+[tool.uv]
+package = false

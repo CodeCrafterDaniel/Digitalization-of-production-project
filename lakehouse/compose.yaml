@@ -1,0 +1,158 @@
+name: track-a-lakehouse
+
+x-polaris-db: &polaris-db
+  POLARIS_PERSISTENCE_TYPE: relational-jdbc
+  POLARIS_PERSISTENCE_RELATIONAL_JDBC_DATABASE_TYPE: postgresql
+  QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://polaris-db:5432/polaris?currentSchema=polaris_schema
+  QUARKUS_DATASOURCE_USERNAME: polaris
+  QUARKUS_DATASOURCE_PASSWORD: ${LAKEHOUSE_DB_PASSWORD:?run init_env.py}
+
+x-metadata: &metadata
+  SERVER_HOST_API_URL: http://openmetadata:8585/api
+  PIPELINE_SERVICE_CLIENT_ENABLED: "false"
+  AUTHENTICATION_ENABLE_SELF_SIGNUP: "false"
+  AUTHENTICATION_PUBLIC_KEYS: '["http://localhost:8585/api/v1/system/config/jwks"]'
+  DB_DRIVER_CLASS: org.postgresql.Driver
+  DB_SCHEME: postgresql
+  DB_PARAMS: sslmode=disable
+  DB_USER: openmetadata
+  DB_USER_PASSWORD: ${METADATA_DB_PASSWORD:?run init_env.py}
+  DB_HOST: metadata-db
+  DB_PORT: "5432"
+  OM_DATABASE: openmetadata
+  ELASTICSEARCH_HOST: search
+  ELASTICSEARCH_PORT: "9200"
+  ELASTICSEARCH_SCHEME: http
+  SEARCH_TYPE: elasticsearch
+  OPENMETADATA_HEAP_OPTS: -Xms512m -Xmx1024m
+
+services:
+  rustfs:
+    image: rustfs/rustfs:1.0.5
+    environment:
+      RUSTFS_ACCESS_KEY: track-a-local
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:?run init_env.py}
+    volumes:
+      - object_data:/data
+    ports:
+      - "127.0.0.1:9001:9001"
+
+  polaris-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: polaris
+      POSTGRES_USER: polaris
+      POSTGRES_PASSWORD: ${LAKEHOUSE_DB_PASSWORD:?run init_env.py}
+    volumes:
+      - polaris_db:/var/lib/postgresql/data
+      - ./polaris-db.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "polaris", "-d", "polaris"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  polaris-bootstrap:
+    image: apache/polaris-admin-tool:1.9.1
+    environment: *polaris-db
+    command: ["bootstrap", "--realm=POLARIS", "--credential=POLARIS,track-a,${POLARIS_SECRET:?run init_env.py}"]
+    depends_on:
+      polaris-db:
+        condition: service_healthy
+
+  polaris:
+    image: apache/polaris:1.9.1
+    environment:
+      <<: *polaris-db
+      POLARIS_REALM_CONTEXT_REALMS: POLARIS
+      POLARIS_FEATURES__ALLOW_INSECURE_STORAGE_TYPES_: "true"
+      AWS_ACCESS_KEY_ID: track-a-local
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:?run init_env.py}
+      AWS_REGION: us-east-1
+      JAVA_TOOL_OPTIONS: -Xmx768m
+    depends_on:
+      polaris-bootstrap:
+        condition: service_completed_successfully
+
+  trino:
+    image: trinodb/trino:483
+    environment:
+      POLARIS_CREDENTIAL: track-a:${POLARIS_SECRET:?run init_env.py}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?run init_env.py}
+    volumes:
+      - ./trino/config.properties:/etc/trino/config.properties:ro
+      - ./trino/jvm.config:/etc/trino/jvm.config:ro
+      - ./trino/iceberg.properties:/etc/trino/catalog/iceberg.properties:ro
+    ports:
+      - "127.0.0.1:8081:8080"
+    depends_on:
+      - polaris
+      - rustfs
+
+  metadata-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: openmetadata
+      POSTGRES_USER: openmetadata
+      POSTGRES_PASSWORD: ${METADATA_DB_PASSWORD:?run init_env.py}
+    volumes:
+      - metadata_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "openmetadata", "-d", "openmetadata"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  search:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.3.0
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      node.store.allow_mmap: "false"
+      ES_JAVA_OPTS: -Xms768m -Xmx768m
+    volumes:
+      - search_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' >/dev/null"]
+      interval: 5s
+      timeout: 7s
+      retries: 40
+
+  metadata-migrate:
+    image: docker.getcollate.io/openmetadata/server:2.1.2
+    command: "./bootstrap/openmetadata-ops.sh migrate"
+    environment: *metadata
+    depends_on:
+      metadata-db:
+        condition: service_healthy
+      search:
+        condition: service_healthy
+
+  openmetadata:
+    image: docker.getcollate.io/openmetadata/server:2.1.2
+    environment: *metadata
+    ports:
+      - "127.0.0.1:8585:8585"
+    depends_on:
+      metadata-migrate:
+        condition: service_completed_successfully
+
+  tools:
+    profiles: [tools]
+    build: .
+    environment:
+      POLARIS_URL: http://polaris:8181
+      POLARIS_SECRET: ${POLARIS_SECRET:?run init_env.py}
+      S3_ENDPOINT: http://rustfs:9000
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?run init_env.py}
+      TRINO_HOST: trino
+      OPENMETADATA_URL: http://openmetadata:8585/api
+      OPENMETADATA_PASSWORD: ${OPENMETADATA_PASSWORD:-admin}
+    volumes:
+      - ${TRACK_A_DATA_DIR:-../../Data_Track_A}:/input:ro
+
+volumes:
+  object_data:
+  polaris_db:
+  metadata_db:
+  search_data:
