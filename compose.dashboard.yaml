@@ -1,0 +1,14 @@
+# Merge after lakehouse/compose.yaml; build paths resolve relative to that file.
+services:
+  dashboard:
+    build:
+      context: ..
+      dockerfile: Dockerfile.dashboard
+    environment:
+      TRINO_HOST: trino
+      TRINO_PORT: "8080"
+      TRINO_USER: streamlit_reader
+    ports:
+      - "127.0.0.1:8501:8501"
+    depends_on:
+      - trino

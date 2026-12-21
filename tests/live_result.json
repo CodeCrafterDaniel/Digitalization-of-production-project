@@ -1,0 +1,185 @@
+{
+  "load_id": "9f7d6b863703fd37",
+  "period": [
+    "2026-01-01",
+    "2026-12-31"
+  ],
+  "queries": {
+    "equipment": {
+      "rows": 24,
+      "columns": [
+        "asset_code",
+        "asset_name",
+        "criticality"
+      ]
+    },
+    "production": {
+      "rows": 92,
+      "columns": [
+        "production_date",
+        "unit_code",
+        "actual_t",
+        "operational_plan_t",
+        "business_plan_t",
+        "losses_t",
+        "missing_plan_rows"
+      ]
+    },
+    "attention": {
+      "rows": 1,
+      "columns": [
+        "asset_code",
+        "criticality",
+        "signal_type",
+        "source_id",
+        "summary",
+        "signal_status",
+        "priority",
+        "planned_work_hours",
+        "event_time",
+        "risk_score",
+        "material_date_check"
+      ]
+    },
+    "repairs": {
+      "rows": 95,
+      "columns": [
+        "repair_id",
+        "asset_code",
+        "repair_type",
+        "status_code",
+        "priority",
+        "created_at",
+        "planned_start",
+        "planned_finish",
+        "planned_work_hours",
+        "material_date_check"
+      ]
+    },
+    "scores": {
+      "rows": 2194,
+      "columns": [
+        "asset_code",
+        "measured_at",
+        "model_version",
+        "score"
+      ]
+    },
+    "sensors": {
+      "rows": 8832,
+      "columns": [
+        "asset_code",
+        "sensor_id",
+        "sensor_name",
+        "sampled_at",
+        "reading",
+        "critical_low",
+        "critical_high",
+        "unit"
+      ]
+    },
+    "events": {
+      "rows": 756,
+      "columns": [
+        "event_id",
+        "asset_code",
+        "event_type",
+        "tag",
+        "started_at",
+        "ended_at"
+      ]
+    },
+    "quality": {
+      "rows": 148,
+      "columns": [
+        "sample_id",
+        "batch_id",
+        "sample_point",
+        "sampled_at",
+        "result",
+        "control_low",
+        "control_high",
+        "spec_version",
+        "recorded_decision"
+      ]
+    },
+    "esg": {
+      "rows": 12,
+      "columns": [
+        "plant_code",
+        "plant_name",
+        "factory_name",
+        "production_name",
+        "asset_code",
+        "period_month",
+        "actual_production_t",
+        "planned_production_t",
+        "actual_energy_kwh",
+        "planned_at_actual_output_kwh",
+        "business_plan_energy_kwh",
+        "benchmark_index",
+        "benchmark_source",
+        "load_id",
+        "actual_kwh_per_t",
+        "plan_at_actual_kwh_per_t",
+        "business_plan_kwh_per_t",
+        "business_plan_deviation_percent",
+        "business_plan_alert"
+      ]
+    },
+    "energy_objects": {
+      "rows": 20,
+      "columns": [
+        "production_name"
+      ]
+    },
+    "ecology": {
+      "rows": 192,
+      "columns": [
+        "period_month",
+        "metric_name",
+        "metric_code",
+        "unit",
+        "co2_source",
+        "actual_value",
+        "plan_value",
+        "target_direction"
+      ]
+    },
+    "permits": {
+      "rows": 1683,
+      "columns": [
+        "permit_id",
+        "asset_code",
+        "permit_number",
+        "work_type",
+        "permit_status",
+        "started_at_utc",
+        "ended_at_utc"
+      ]
+    },
+    "dq": {
+      "rows": 77,
+      "columns": [
+        "table_name",
+        "check_name",
+        "description",
+        "failed_rows",
+        "status",
+        "checked_at_ms"
+      ]
+    },
+    "timeline": {
+      "rows": 1039,
+      "columns": [
+        "asset_code",
+        "event_kind",
+        "source_id",
+        "started_at",
+        "ended_at",
+        "time_basis",
+        "summary"
+      ]
+    }
+  }
+}
