@@ -337,44 +337,127 @@ def format_relationships(name, pk_detail, outbound, neighbors):
 
 def catalog_tables(api, descriptions, columns, models, profiles, mappings, tests):
     confirmed, neighbors, constraints = document_relationships(mappings, models)
+
     by_table = defaultdict(list)
     for table, _, rule, _, count, status, _ in tests:
         by_table[table].append((rule, count, status))
+
     assets = {}
-    for name, description in sorted(descriptions.items()):
+    
+    # Объединяем зависимости SQL-представлений и подтверждённых FK.
+    dependencies = {
+        name: set()
+        for name in descriptions
+    }
+
+    # SQL-зависимости: источник должен быть зарегистрирован раньше view.
+    for name, (_, sql) in models.items():
+        dependencies[name].update(view_dependencies(sql))
+
+    # FK-зависимости: родительская таблица раньше дочерней.
+    for (child, left, parent, right), result in mappings:
+        if result["verified"]:
+            dependencies[child].add(parent)
+
+    # Топологическая сортировка всех таблиц.
+    pending = set(descriptions)
+    ordered = []
+
+    while pending:
+        ready = sorted(
+            name for name in pending
+            if dependencies[name].issubset(set(ordered))
+        )
+
+        if not ready:
+            unresolved = {
+                name: sorted(dependencies[name] - set(ordered))
+                for name in sorted(pending)
+            }
+            raise RuntimeError(
+                f"Unresolved catalog dependencies: {unresolved}"
+            )
+
+        ordered.extend(ready)
+        pending.difference_update(ready)
+
+
+    for name in ordered:
+        description = descriptions[name]
         schema, table = name.split(".", 1)
+
         pk, pk_detail = primary_key(name, profiles[name])
+
         if pk:
-            constraints[name].insert(0, {"constraintType": "PRIMARY_KEY", "columns": pk})
-        fk = ["### Внешние ключи (FK)", "Физические ограничения FK в Iceberg не заданы."]
+            constraints[name].insert(
+                0,
+                {"constraintType": "PRIMARY_KEY", "columns": pk},
+            )
+
+        fk = [
+            "### Внешние ключи (FK)",
+            "Физические ограничения FK в Iceberg не заданы.",
+        ]
+
         if confirmed[name]:
-            fk.append("Подтверждённые в текущем срезе логические ссылки:\n\n- " + "\n- ".join(confirmed[name]))
+            fk.append(
+                "Подтверждённые в текущем срезе логические ссылки:\n\n- "
+                + "\n- ".join(confirmed[name])
+            )
         else:
             fk.append("Логические FK для текущего среза не подтверждены.")
+
         relations = ["### Связи с таблицами"]
+
         if neighbors[name]:
-            relations.append("- " + "\n- ".join(text for _, text in neighbors[name]))
-            relations.append(f"[Открыть граф происхождения](/table/{DATABASE}.{name}/lineage)")
+            relations.append(
+                "- " + "\n- ".join(
+                    text for _, text in neighbors[name]
+                )
+            )
+            relations.append(
+                f"[Открыть граф происхождения](/table/{DATABASE}.{name}/lineage)"
+            )
         else:
-            relations.append("Прямые связи с другими карточками в текущей модели не описаны.")
+            relations.append(
+                "Прямые связи с другими карточками в текущей модели не описаны."
+            )
+
         description = "\n\n".join([
-            description, "### Первичный ключ (PK)", pk_detail,
-            quality_description(name, profiles[name], by_table[name]), *fk, *relations,
+            description,
+            "### Первичный ключ (PK)",
+            pk_detail,
+            quality_description(name, profiles[name], by_table[name]),
+            *fk,
+            *relations,
         ])
+
         payload = {
-            "name": table, "databaseSchema": f"{DATABASE}.{schema}",
-            "description": description, "columns": columns[name],
+            "name": table,
+            "databaseSchema": f"{DATABASE}.{schema}",
+            "description": description,
+            "columns": columns[name],
             "tableType": "View" if name in models else "Regular",
             "tableConstraints": constraints[name],
-            "extension": {RELATIONSHIP_PROPERTY: format_relationships(name, pk_detail, confirmed[name], neighbors[name])},
+            "extension": {
+                RELATIONSHIP_PROPERTY: format_relationships(
+                    name, pk_detail, confirmed[name], neighbors[name]
+                )
+            },
         }
+
         if name in models:
             payload["schemaDefinition"] = models[name][1]
+
         try:
             assets[name] = api.request("PUT", "/tables", payload)
         except RuntimeError as exc:
-            raise RuntimeError(f"Failed to catalogue {DATABASE}.{name}: {exc}") from exc
+            raise RuntimeError(
+                f"Failed to catalogue {DATABASE}.{name}: {exc}"
+            ) from exc
+
         print(f"Catalogued {DATABASE}.{name}", flush=True)
+
     return assets
 
 

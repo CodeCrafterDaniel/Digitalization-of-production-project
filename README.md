@@ -8,12 +8,18 @@
 ## Установка
 
 ```bash
-pip install -r requirements.txt
-streamlit run app.py
+python3 lakehouse/init_env.py
+docker compose build --no-cache app
+docker compose --profile tools build --no-cache tools
+docker compose up -d
+docker compose --profile tools run --rm tools load
+docker compose --profile tools run --rm tools publish
+docker compose --profile tools run --rm tools verify
+docker compose up -d app
 ```
 
-## Перед использованием
+## Запуск
 
-Необходимо создать папку data и перенести данные из архива недели 15.
-Для страниц ESG в `data/` нужны три файла: `DM_FEP.EN_EFF_ENERGY_CAPACITY_INDEX.csv`,
-`DM_FEP.EN_EFF_CONS_NORM.csv`, `PRE_DM_P2P.ECOLOGY_METRICS.csv`.
+```bash
+docker compose up -d
+```

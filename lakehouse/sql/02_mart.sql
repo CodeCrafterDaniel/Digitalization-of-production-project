@@ -66,15 +66,129 @@ SELECT asset_code, 'Наряд-допуск', permit_number,
        'UTC', concat(work_type, ' / ', permit_status), load_id
 FROM iceberg.core.work_permits;
 
--- model mart.esg_monthly | Удельное потребление по месяцу, бизнес-план и отклонение. Расход аппарата распределён в витрине; это не отдельный счётчик.
+-- model mart.esg_monthly | Удельное потребление энергии и экологические показатели по аппаратам и месяцам.
 WITH intensity AS (
     SELECT *,
-       cast(actual_energy_kwh AS double) / nullif(cast(actual_production_t AS double), 0) AS actual_kwh_per_t,
-       cast(planned_at_actual_output_kwh AS double) / nullif(cast(actual_production_t AS double), 0) AS plan_at_actual_kwh_per_t,
-       cast(business_plan_energy_kwh AS double) / nullif(cast(planned_production_t AS double), 0) AS business_plan_kwh_per_t
+        CAST(actual_energy_kwh AS double)
+            / NULLIF(CAST(actual_production_t AS double), 0) AS actual_kwh_per_t,
+
+        CAST(planned_at_actual_output_kwh AS double)
+            / NULLIF(CAST(actual_production_t AS double), 0) AS plan_at_actual_kwh_per_t,
+
+        CAST(business_plan_energy_kwh AS double)
+            / NULLIF(CAST(planned_production_t AS double), 0) AS business_plan_kwh_per_t
     FROM iceberg.core.energy_monthly
     WHERE plant_code = '9011'
+),
+
+ecology_source AS (
+    SELECT
+        REGEXP_EXTRACT(production_name, '([A-Z]+-[0-9]+)$', 1) AS asset_code,
+        period_month,
+        metric_code,
+        co2_source,
+        actual_value,
+        plan_value
+    FROM iceberg.core.ecology_monthly
+    WHERE reporting_level = 'Аппарат'
+      AND metric_code IN ('P2P-1-10а', 'P2P-1-10г', 'P2P-1-10д')
+),
+
+ecology AS (
+    SELECT
+        asset_code,
+        period_month,
+
+        MAX(CASE WHEN metric_code = 'P2P-1-10а'
+            AND co2_source = 'Прямые (Scope 1)'
+            THEN actual_value END) AS ghg_direct_actual,
+        MAX(CASE WHEN metric_code = 'P2P-1-10а'
+            AND co2_source = 'Прямые (Scope 1)'
+            THEN plan_value END) AS ghg_direct_plan,
+
+        MAX(CASE WHEN metric_code = 'P2P-1-10а'
+            AND co2_source = 'Косвенные (Scope 2)'
+            THEN actual_value END) AS ghg_indirect_actual,
+        MAX(CASE WHEN metric_code = 'P2P-1-10а'
+            AND co2_source = 'Косвенные (Scope 2)'
+            THEN plan_value END) AS ghg_indirect_plan,
+
+        MAX(CASE WHEN metric_code = 'P2P-1-10а'
+            AND co2_source = 'Технология (Scope 1)'
+            THEN actual_value END) AS ghg_technology_actual,
+        MAX(CASE WHEN metric_code = 'P2P-1-10а'
+            AND co2_source = 'Технология (Scope 1)'
+            THEN plan_value END) AS ghg_technology_plan,
+
+        MAX(CASE WHEN metric_code = 'P2P-1-10а'
+            AND co2_source = 'Факела (Scope 1)'
+            THEN actual_value END) AS ghg_flares_actual,
+        MAX(CASE WHEN metric_code = 'P2P-1-10а'
+            AND co2_source = 'Факела (Scope 1)'
+            THEN plan_value END) AS ghg_flares_plan,
+
+        MAX(CASE WHEN metric_code = 'P2P-1-10д'
+            THEN actual_value END) AS air_emissions_actual,
+        MAX(CASE WHEN metric_code = 'P2P-1-10д'
+            THEN plan_value END) AS air_emissions_plan,
+
+        MAX(CASE WHEN metric_code = 'P2P-1-10г'
+            THEN actual_value END) AS waste_actual,
+        MAX(CASE WHEN metric_code = 'P2P-1-10г'
+            THEN plan_value END) AS waste_plan
+
+    FROM ecology_source
+    GROUP BY asset_code, period_month
 )
-SELECT *, 100.0 * (actual_kwh_per_t / nullif(business_plan_kwh_per_t, 0) - 1) AS business_plan_deviation_percent,
-       actual_kwh_per_t > 1.05 * business_plan_kwh_per_t AS business_plan_alert
-FROM intensity;
+
+SELECT
+    i.*,
+
+    100.0 * (
+        i.actual_kwh_per_t / NULLIF(i.business_plan_kwh_per_t, 0) - 1
+    ) AS business_plan_deviation_percent,
+
+    i.actual_kwh_per_t > 1.05 * i.business_plan_kwh_per_t
+        AS business_plan_alert,
+
+    100.0 * (
+        i.actual_kwh_per_t / NULLIF(i.plan_at_actual_kwh_per_t, 0) - 1
+    ) AS plan_at_actual_deviation_percent,
+
+    i.actual_kwh_per_t > 1.05 * i.plan_at_actual_kwh_per_t
+        AS plan_at_actual_alert,
+
+    e.ghg_direct_actual,
+    e.ghg_direct_plan,
+    100.0 * e.ghg_direct_actual / NULLIF(e.ghg_direct_plan, 0)
+        AS ghg_direct_completion_percent,
+
+    e.ghg_indirect_actual,
+    e.ghg_indirect_plan,
+    100.0 * e.ghg_indirect_actual / NULLIF(e.ghg_indirect_plan, 0)
+        AS ghg_indirect_completion_percent,
+
+    e.ghg_technology_actual,
+    e.ghg_technology_plan,
+    100.0 * e.ghg_technology_actual / NULLIF(e.ghg_technology_plan, 0)
+        AS ghg_technology_completion_percent,
+
+    e.ghg_flares_actual,
+    e.ghg_flares_plan,
+    100.0 * e.ghg_flares_actual / NULLIF(e.ghg_flares_plan, 0)
+        AS ghg_flares_completion_percent,
+
+    e.air_emissions_actual,
+    e.air_emissions_plan,
+    100.0 * e.air_emissions_actual / NULLIF(e.air_emissions_plan, 0)
+        AS air_emissions_completion_percent,
+
+    e.waste_actual,
+    e.waste_plan,
+    100.0 * e.waste_actual / NULLIF(e.waste_plan, 0)
+        AS waste_completion_percent
+
+FROM intensity i
+LEFT JOIN ecology e
+    ON i.asset_code = e.asset_code
+    AND i.period_month = e.period_month;

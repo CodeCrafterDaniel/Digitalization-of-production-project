@@ -45,7 +45,7 @@ services:
       POSTGRES_PASSWORD: ${LAKEHOUSE_DB_PASSWORD:?run init_env.py}
     volumes:
       - polaris_db:/var/lib/postgresql/data
-      - ./polaris-db.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
+      - ./lakehouse/polaris-db.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "polaris", "-d", "polaris"]
       interval: 3s
@@ -80,9 +80,9 @@ services:
       POLARIS_CREDENTIAL: track-a:${POLARIS_SECRET:?run init_env.py}
       S3_SECRET_KEY: ${S3_SECRET_KEY:?run init_env.py}
     volumes:
-      - ./trino/config.properties:/etc/trino/config.properties:ro
-      - ./trino/jvm.config:/etc/trino/jvm.config:ro
-      - ./trino/iceberg.properties:/etc/trino/catalog/iceberg.properties:ro
+      - ./lakehouse/trino/config.properties:/etc/trino/config.properties:ro
+      - ./lakehouse/trino/jvm.config:/etc/trino/jvm.config:ro
+      - ./lakehouse/trino/iceberg.properties:/etc/trino/catalog/iceberg.properties:ro
     ports:
       - "127.0.0.1:8081:8080"
     depends_on:
@@ -139,7 +139,7 @@ services:
 
   tools:
     profiles: [tools]
-    build: .
+    build: ./lakehouse
     environment:
       POLARIS_URL: http://polaris:8181
       POLARIS_SECRET: ${POLARIS_SECRET:?run init_env.py}
@@ -149,7 +149,21 @@ services:
       OPENMETADATA_URL: http://openmetadata:8585/api
       OPENMETADATA_PASSWORD: ${OPENMETADATA_PASSWORD:-admin}
     volumes:
-      - ${TRACK_A_DATA_DIR:-../Data_Track_A}:/input:ro
+      - ${TRACK_A_DATA_DIR:-./Data_Track_A}:/input:ro
+  
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8501:8501"
+    environment:
+      TRINO_HOST: trino
+      TRINO_PORT: 8080
+      TRINO_USER: track_a_app
+    depends_on:
+      - trino
+    restart: unless-stopped
 
 volumes:
   object_data:
