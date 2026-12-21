@@ -1,6 +1,6 @@
 # Трек A — паспорт оборудования
 
-Платформа собирает данные о выпуске, оборудовании и ремонтах. Исходники лежат в `Data_Track_A`. Загружен **71 CSV, всего 1 606 367 строк**.
+Платформа собирает данные о выпуске, оборудовании и ремонтах. Исходники лежат в [Data_Track_A](../Data_Track_A) в этом репозитории. В наборе **71 CSV, всего 1 606 367 строк**.
 
 ## Архитектура
 
@@ -38,16 +38,12 @@
 
 ## Запуск
 
-Выполни команды из папки `lakehouse`.
+Нужны Docker Compose и Python 3. После клонирования ветки выполни из корня репозитория.
 
 ```sh
-python3 init_env.py
-docker compose up -d rustfs polaris trino openmetadata
-docker compose run --build --rm tools load
-docker compose run --rm tools publish
-docker compose run --rm tools verify
+sh lakehouse/start.sh
 ```
 
-`load` загружает CSV из `../../Data_Track_A`. `publish` запускает проверки и обновляет каталог. `verify` проверяет чтение витрин в Trino.
+Скрипт создаёт локальный `.env` при первом запуске и поднимает контейнеры. Затем он загружает CSV, публикует проверки в OpenMetadata и проверяет чтение витрин в Trino. При повторном запуске те же CSV не добавляются второй раз.
 
 [Trino](http://localhost:8081) и [OpenMetadata](http://localhost:8585) доступны локально. Стандартный вход в OpenMetadata — `admin@open-metadata.org` / `admin`. Если пароль изменён, укажи его в `OPENMETADATA_PASSWORD` в файле `.env`.

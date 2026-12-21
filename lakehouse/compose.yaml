@@ -149,7 +149,7 @@ services:
       OPENMETADATA_URL: http://openmetadata:8585/api
       OPENMETADATA_PASSWORD: ${OPENMETADATA_PASSWORD:-admin}
     volumes:
-      - ${TRACK_A_DATA_DIR:-../../Data_Track_A}:/input:ro
+      - ${TRACK_A_DATA_DIR:-../Data_Track_A}:/input:ro
 
 volumes:
   object_data:

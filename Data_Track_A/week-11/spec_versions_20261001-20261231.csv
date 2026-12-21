@@ -1,0 +1,4 @@
+spec_version|prod_code|prod_id|var_id|var_name|l_control|u_control|l_contract|u_contract|method_code|instrument_class|tolerance|approved_on|approved_by|gate_id|effective_from|effective_to
+PET-01-v3|PET-01|MTR-48B1CD30E1|20401|ПТР|2.9|3.1|2.8|3.2|ISO1133|II|0.1|2026-03-02|quality.petf01|PRJ-204-MFI-G2|2026-03-02|2026-09-20
+PET-01-v4|PET-01|MTR-48B1CD30E1|20401|ПТР|2.95|3.05|2.8|3.2|ISO1133|II|0.1|2026-09-20|quality.petf01|PRJ-204-MFI-G4|2026-09-21|
+PET-02-v2|PET-02|MTR-1A38C56FF8|20401|ПТР|2.9|3.1|2.8|3.2|ISO1133|II|0.1|2026-03-02|quality.petf01|PRJ-204-GRD-G2|2026-03-02|
