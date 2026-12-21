@@ -1,0 +1,5 @@
+as_id|comment_id|deviation_from|effective_date|esignature_level|expiration_date|first_exception|is_defined|is_deviation|is_l_rejectable|is_overridable|is_overriden|is_u_rejectable|l_control|l_entry|l_reject|l_user|l_warning|prod_id|t_control|target|test_freq|u_control|u_entry|u_reject|u_user|u_warning|var_id|vs_id|tech_job_id|tech_load_ts|tech_is_deleted
+1|0|0|2026-01-01 00:00:00|0|2027-12-31 00:00:00|0|1|0|1|0|0|1|2.9|2.6|2.6|2.6|2.8|MTR-48B1CD30E1|3.0|3.0|180|3.1|3.4|3.4|3.4|3.2|20401|1|20270101|2027-01-01 06:00:00|false
+1|0|0|2026-01-01 00:00:00|0|2027-12-31 00:00:00|0|1|0|1|0|0|1|2.9|2.6|2.6|2.6|2.8|MTR-1A38C56FF8|3.0|3.0|180|3.1|3.4|3.4|3.4|3.2|20401|2|20270101|2027-01-01 06:00:00|false
+1|0|0|2026-01-01 00:00:00|0|2027-12-31 00:00:00|0|1|0|1|0|0|1|0.020|0.020|0.020|0.020|0.020|MTR-48B1CD30E1|0.040|0.040|180|0.080|0.080|0.080|0.080|0.080|20408|3|20270101|2027-01-01 06:00:00|false
+1|0|0|2026-01-01 00:00:00|0|2027-12-31 00:00:00|0|1|0|1|0|0|1|1.5|1.5|1.5|1.5|1.5|MTR-48B1CD30E1|2.5|2.5|180|4.0|4.0|4.0|4.0|4.0|20415|4|20270101|2027-01-01 06:00:00|false

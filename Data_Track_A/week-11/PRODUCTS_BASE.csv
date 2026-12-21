@@ -1,0 +1,3 @@
+prod_id|prod_code|prod_desc|family_code|tech_job_id|tech_load_ts|tech_is_deleted
+MTR-48B1CD30E1|PET-01|ПЭТФ марки PET-01|PETF|20260606|2026-06-06 06:00:00|false
+MTR-1A38C56FF8|PET-02|ПЭТФ марки PET-02|PETF|20260606|2026-06-06 06:00:00|false

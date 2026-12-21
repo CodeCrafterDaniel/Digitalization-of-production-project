@@ -1,6 +1,7 @@
 import importlib
 
 import streamlit as st
+from views.context import render_equipment_context
 
 
 st.set_page_config(
@@ -29,8 +30,6 @@ PAGES = {
     "Качество данных": "data_quality",
     "Страница 1": "page_1",
     "Страница 2": "page_2",
-    "Страница 3": "page_3",
-    "Страница 4": "page_4",
     "ESG": "esg",
 }
 
@@ -39,8 +38,6 @@ NAVIGATION = {
     "Качество данных": "database",
     "Страница 1": "thumb_up",
     "Страница 2": "thumb_up",
-    "Страница 3": "thumb_up",
-    "Страница 4": "thumb_up",
     "ESG": "eco",
 }
 
@@ -55,7 +52,18 @@ if "active_page" not in st.session_state:
 
 # Боковое меню
 with st.sidebar:
-    st.title("Паспорт оборудования")
+    st.markdown(
+            """
+            <h1 
+            style="margin-top: -90px;">
+            Паспорт оборудования
+            
+            </h1>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    render_equipment_context()
 
     st.markdown(
             """
