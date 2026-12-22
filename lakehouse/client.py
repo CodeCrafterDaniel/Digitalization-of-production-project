@@ -14,12 +14,12 @@ def get_connection():
     )
 
 
-def read_sql(sql: str) -> pd.DataFrame:
+def read_sql(sql: str, params=None) -> pd.DataFrame:
     connection = get_connection()
 
     try:
         cursor = connection.cursor()
-        cursor.execute(sql)
+        cursor.execute(sql, params)
 
         columns = [column[0] for column in cursor.description]
         rows = cursor.fetchall()

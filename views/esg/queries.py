@@ -55,6 +55,7 @@ def get_esg_data():
             waste_completion_percent
 
         FROM iceberg.mart.esg_monthly
+        WHERE load_id = (SELECT load_id FROM iceberg.audit.active_load)
         ORDER BY period_month, production_name, asset_code
     """
 

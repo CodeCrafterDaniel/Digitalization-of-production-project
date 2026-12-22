@@ -1,161 +1,55 @@
 import importlib
 
 import streamlit as st
+from trino.exceptions import TrinoConnectionError, TrinoQueryError
+
 from views.context import render_equipment_context
+from views.navigation import begin_page, dashboard_header, finish_page, open_route
+from views.overview import STYLES
 
 
-st.set_page_config(
-    page_title="Паспорт оборудования",
-    layout="wide",
-)
-
-st.markdown(
-    """
-    <style>
-    [data-testid="stSidebar"] [data-testid="stButton"] {
-        margin-bottom: -12px;
-    }
-
-    [data-testid="stSidebar"] [data-testid="stButton"] button {
-        padding-top: 5px;
-        padding-bottom: 5px;
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+st.set_page_config(page_title="Паспорт оборудования", layout="wide")
+begin_page()
+st.markdown(STYLES, unsafe_allow_html=True)
 
 PAGES = {
-    "Обзор": "overview",
-    "Качество данных": "data_quality",
-    "Страница 1": "page_1",
-    "Страница 2": "page_2",
-    "ESG": "esg",
+    "Обзор": ("overview", "dashboard"),
+    "Домены участка": ("domains", "grid_view"),
+    "ESG": ("esg", "eco"),
+    "Качество данных": ("data_quality", "database"),
 }
 
-NAVIGATION = {
-    "Обзор": "dashboard",
-    "Качество данных": "database",
-    "Страница 1": "thumb_up",
-    "Страница 2": "thumb_up",
-    "ESG": "eco",
-}
 
-COLORS = {
-    "Отлично": "green",
-    "Удовлетворительно": "orange",
-    "Критично": "red"
-}
+def open_page(page):
+    if page == "Домены участка":
+        open_route("Домены", "domains", returning=True)
+    else:
+        open_route(page, returning=True)
 
-if "active_page" not in st.session_state:
-    st.session_state.active_page = "Обзор"
 
-# Боковое меню
 with st.sidebar:
-    st.markdown(
-            """
-            <h1 
-            style="margin-top: -90px;">
-            Паспорт оборудования
-            
-            </h1>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    render_equipment_context()
-
-    st.markdown(
-            """
-            <div style="
-                font-size:11px;
-                font-weight:600;
-                color:gray;
-                margin-bottom:5px;
-            ">
-                КАЧЕСТВО ДАННЫХ
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    statuses = {"Свежесть": "Отлично", "Полнота": "Отлично", "Валидность": "Удовлетворительно", "Сверка": "Критично"}
-
-    dots_html = "".join(
-        f"""
-        <div title="{criterion}: {status}" style="
-            display:flex;
-            flex-direction:column;
-            align-items:center;
-            gap:5px;
-            flex:1;
-        ">
-            <div style="
-                width:12px;
-                height:12px;
-                border-radius:30%;
-                background:{COLORS[status]};
-                box-shadow:0 0 0 3px {COLORS[status]}22;
-            "></div>
-        </div>
-        """
-        for criterion, status in statuses.items()
-    )
-
-    st.markdown(
-        f"""
-        <div style="
-            display:flex;
-            align-items:center;
-            justify-content:space-between;
-            gap:6px;
-            padding:12px 8px;
-            margin:8px 0 14px;
-            background:rgba(128,128,128,0.07);
-            border:1px solid rgba(128,128,128,0.15);
-            border-radius:10px;
-        ">
-            {dots_html}
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    st.markdown(
-        """
-        <div style="
-            font-size:11px;
-            font-weight:600;
-            color:gray;
-            margin-bottom:10px;
-        ">
-            НАВИГАЦИЯ
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    for name, icon in NAVIGATION.items():
+    st.header("Паспорт оборудования", anchor=False)
+    for name, (_, icon) in PAGES.items():
+        page = "Домены" if name == "Домены участка" else name
         st.button(
-            name,
-            key=f"nav_{name}",
-            icon=f":material/{icon}:",
-            use_container_width=True,
-            type=(
-                "primary"
-                if st.session_state.active_page == name
-                else "secondary"
-            ),
-            on_click=lambda page=name: setattr(
-                st.session_state,
-                "active_page",
-                page,
-            ),
+            name, key=f"nav_{page}", icon=f":material/{icon}:", use_container_width=True,
+            type="primary" if st.session_state.active_page == page else "secondary",
+            on_click=open_page, args=(name,),
         )
 
-
-# Отображение выбранной страницы
-module_name = PAGES[st.session_state.active_page]
-page = importlib.import_module(f"views.{module_name}")
-
-page.render()
+active = st.session_state.active_page
+label = "Домены участка" if active == "Домены" else active
+module_name, _ = PAGES[label]
+try:
+    if active == "ESG":
+        dashboard_header("ESG · Экологические показатели")
+        st.sidebar.divider()
+        if render_equipment_context():
+            importlib.import_module("views.esg").render()
+    else:
+        if active == "Качество данных":
+            dashboard_header(active)
+        importlib.import_module(f"views.{module_name}").render()
+except (TrinoConnectionError, TrinoQueryError, OSError):
+    st.error("Данные страницы недоступны. Проверьте подключение к Trino и активную загрузку.")
+finish_page()

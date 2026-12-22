@@ -51,17 +51,6 @@ def render_card(title, value, subtitle="", alert=False):
 
 
 def render():
-    st.markdown(
-        """
-        <h1 
-        style="margin-top: -90px;">
-        ESG · Экологические показатели
-        
-        </h1>
-        """,
-        unsafe_allow_html=True,
-    )
-
     context = st.session_state.get("equipment_context")
 
     if not context:
@@ -267,13 +256,13 @@ def render():
     with col1:
         selected_month = st.selectbox(
             "Месяц",
-            options=months,
+            options=months, key="esg_month",
             format_func=lambda value: value.strftime("%m.%Y"),
         )
 
     with col2:
         selected_plan = st.selectbox(
-            "План для сравнения",
+            "План для сравнения", key="esg_plan",
             options=[
                 "План при факт. выпуске",
                 "Бизнес-план",
@@ -283,8 +272,8 @@ def render():
     with col3:
         energy_price = st.number_input(
             "Стоимость 1 кВт·ч, ₽",
-            min_value=0.0,
-            value=0.0,
+            key="esg_price", min_value=0.0,
+            value=None, placeholder="Укажите тариф",
             step=0.5,
         )
 
@@ -328,7 +317,7 @@ def render():
     else:
         production_completion = None
 
-    if pd.notna(actual_energy) and pd.notna(planned_energy):
+    if pd.notna(actual_energy) and pd.notna(planned_energy) and energy_price is not None:
         energy_overrun = max(
             0,
             float(actual_energy) - float(planned_energy),

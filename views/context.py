@@ -16,6 +16,7 @@ def get_equipment_catalog():
             asset_name,
             technical_place
         FROM iceberg.core.equipment
+        WHERE load_id = (SELECT load_id FROM iceberg.audit.active_load)
         ORDER BY
             site_name,
             factory_name,
@@ -115,6 +116,9 @@ def render_equipment_context():
         key="context_asset",
     )
 
+    if selected_asset_name not in asset_options:
+        sidebar.info("В этой группе нет оборудования.")
+        return
     selected_asset_code = asset_options[selected_asset_name]
 
     st.session_state["equipment_context"] = {

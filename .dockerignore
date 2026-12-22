@@ -1,0 +1,7 @@
+.git
+.env
+lakehouse/.env
+**/__pycache__
+**/.venv
+Data_Track_A
+data
